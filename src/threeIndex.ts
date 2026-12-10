@@ -215,7 +215,8 @@ function parseFile(abs: string, rel: string, imports: string[], addon: boolean):
 		m = line.match(/^export\s+(?:async\s+)?function\s+(\w+)\s*\(([^)]*)\)/);
 		if (m) {
 			const doc = takeDoc(i);
-			out.push({ name: m[1], kind: doc.includes('@tsl') ? 'tsl' : 'function', file: rel, line: i + 1,
+			const tslFile = rel.startsWith('src/nodes/') && imports.includes('three/tsl');
+			out.push({ name: m[1], kind: doc.includes('@tsl') || tslFile ? 'tsl' : 'function', file: rel, line: i + 1,
 				signature: `${m[1]}( ${m[2].trim()} )`.replace(/\(\s+\)/, '()'), doc, members: [], imports, addon, deprecated: docDeprecated(doc) });
 			continue;
 		}
@@ -333,7 +334,10 @@ export function loadIndex(projectDir?: string): ThreeIndex {
 	// Mark symbols named by deprecation warnings
 	for (const d of deprecations) {
 		if (d.kind === 'class' || d.kind === 'function') {
-			for (const e of symbols.get(d.symbol) ?? []) if (e.file === d.file) e.deprecated ??= d.message;
+			for (const e of symbols.get(d.symbol) ?? []) {
+				// TSL renames often warn from a wrapper in another file; match any TSL symbol of that name.
+				if (e.file === d.file || (d.message.startsWith('TSL') && e.kind === 'tsl')) e.deprecated ??= d.message;
+			}
 		} else if (d.kind === 'method' && d.owner) {
 			for (const e of symbols.get(d.owner) ?? []) {
 				const mem = e.members.find((x) => x.name === d.symbol);
