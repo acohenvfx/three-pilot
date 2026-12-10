@@ -223,7 +223,7 @@ function parseFile(abs: string, rel: string, imports: string[], addon: boolean):
 		m = line.match(/^export\s+const\s+(\w+)\s*=\s*(.*)$/);
 		if (m) {
 			const doc = takeDoc(i);
-			let params = [...doc.matchAll(/@param\s+\{[^}]*\}\s+\[?(\w+)/g)].map((x) => x[1]);
+			let params = [...doc.matchAll(/@param\s+\{[^}]*\}\s+\[?(\w+)(?![\w.])/g)].map((x) => x[1]);
 			if (!params.length) params = arrowParams(m[2]);
 			const isTsl = doc.includes('@tsl') || /Fn\(|nodeProxy|nodeObject|nodeImmutable|uniform\(|attribute\(/.test(m[2]) || (rel.startsWith('src/nodes/') && imports.includes('three/tsl'));
 			out.push({ name: m[1], kind: isTsl ? 'tsl' : 'const', file: rel, line: i + 1,
